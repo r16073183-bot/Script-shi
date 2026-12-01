@@ -1,7 +1,4 @@
--- here we are,vibecoded but better than firing virtualInputUser
-
-
-
+-- here we are, vibecoded but is better than fire "VirtualInputUser".
 
 --[[
     MOBILE KEYBOARD v3
@@ -574,4 +571,280 @@ local function buildPanel(name, title, xScale, width, height)
         Position = UDim2.new(0, 31, 0, 0),
         Size = UDim2.new(0, 126, 0, 30),
         BackgroundTransparency = 1,
-        BorderSi
+        BorderSizePixel = 0,
+        FontFace = FONT,
+        Text = title,
+        TextColor3 = WHITE,
+        TextSize = 16,
+        TextTransparency = 0.25,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        ZIndex = 3,
+    }, topbar)
+
+    local function topButton(btnName, anchorX, pos, icon)
+        local b = make("TextButton", {
+            Name = btnName,
+            AnchorPoint = Vector2.new(anchorX, 0),
+            Position = pos,
+            Size = UDim2.new(0, 24, 0, 24),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Text = "",
+            ZIndex = 30,
+        }, topbar)
+        local img = make("ImageLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+            Size = UDim2.new(0, 16, 0, 16),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Image = icon,
+            ZIndex = 29,
+        }, b)
+        make("UIAspectRatioConstraint", { AspectRatio = 1 }, img)
+        return b
+    end
+    local close = topButton("Close", 1, UDim2.new(1, -3, 0, 3), "rbxassetid://11293981586")
+    local menu = topButton("Menu", 0, UDim2.new(0, 3, 0, 3), "rbxassetid://7733993211")
+
+    make("Frame", {
+        Name = "Frame",
+        Position = UDim2.new(0, 0, 1, -2),
+        Size = UDim2.new(1, 0, 0, 2),
+        BackgroundColor3 = RGB(0, 0, 0),
+        BackgroundTransparency = 0.9,
+        BorderSizePixel = 0,
+        ZIndex = 3,
+    }, topbar)
+
+    shadow(frame, -1)
+
+    -- aba para reabrir o painel depois de fechar
+    local tab = make("TextButton", {
+        Name = name .. "Tab",
+        AnchorPoint = Vector2.new(0.5, 1),
+        Position = UDim2.new(xScale, 0, 1, -10),
+        Size = UDim2.new(0, 90, 0, 24),
+        BackgroundColor3 = PANEL_BG,
+        BorderSizePixel = 0,
+        FontFace = FONT,
+        Text = title,
+        TextColor3 = WHITE,
+        TextSize = 14,
+        TextTransparency = 0.25,
+        Visible = false,
+        ZIndex = 1,
+    }, gui)
+    corner(tab)
+
+    close.MouseButton1Click:Connect(function()
+        frame.Visible = false
+        tab.Visible = true
+    end)
+    tab.MouseButton1Click:Connect(function()
+        frame.Visible = true
+        tab.Visible = false
+    end)
+
+    local collapsed = false
+    menu.MouseButton1Click:Connect(function()
+        collapsed = not collapsed
+        holder.Visible = not collapsed
+        frame.Size = UDim2.new(0, width, 0, collapsed and 30 or height)
+    end)
+
+    dragify(frame, gui, topbar)
+
+    return frame, background, tab
+end
+
+local function newRow(background, name, y)
+    return make("Frame", {
+        Name = name,
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, y),
+        Size = UDim2.new(1, -10, 0, 30),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, background)
+end
+
+local function newKey(row, name, text, x, w, h, ax)
+    local b = make("TextButton", {
+        Name = name,
+        AnchorPoint = Vector2.new(ax or 0, 0),
+        Position = UDim2.new(0, x, 0, 0),
+        Size = UDim2.new(0, w, 0, h or 30),
+        BackgroundColor3 = KEY_IDLE,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        FontFace = FONT,
+        Text = text,
+        TextColor3 = WHITE,
+        TextSize = 14,
+        TextTransparency = 0.25,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        ZIndex = 5,
+    }, row)
+    corner(b)
+    shadow(b, 1)
+    material(b)
+    return b
+end
+
+------------------------------------------------------------
+-- Mapa de teclas do rbxm -> KeyCode
+------------------------------------------------------------
+local KEYMAP = {
+    escape = "Escape", backspace = "Backspace", tab = "Tab", caps = "CapsLock",
+    ["return"] = "Return", space = "Space", menu = "Menu",
+    leftshift = "LeftShift", rightshift = "RightShift",
+    leftctrl = "LeftControl", rightctrl = "RightControl",
+    leftalt = "LeftAlt", rightalt = "RightAlt",
+    leftwin = "LeftSuper", rightwin = "RightSuper",
+    ["`"] = "Backquote", ["-"] = "Minus", ["="] = "Equals",
+    ["["] = "LeftBracket", ["]"] = "RightBracket", ["\\"] = "BackSlash",
+    [";"] = "Semicolon", ["'"] = "Quote", [","] = "Comma", ["."] = "Period",
+    ["0"] = "Zero", ["1"] = "One", ["2"] = "Two", ["3"] = "Three", ["4"] = "Four",
+    ["5"] = "Five", ["6"] = "Six", ["7"] = "Seven", ["8"] = "Eight", ["9"] = "Nine",
+}
+for i = 1, 12 do KEYMAP["f" .. i] = "F" .. i end
+for c = string.byte("a"), string.byte("z") do
+    local ch = string.char(c)
+    KEYMAP[ch] = ch:upper()
+end
+
+local sticky = {
+    [KC.LeftShift] = true, [KC.RightShift] = true,
+    [KC.LeftControl] = true, [KC.RightControl] = true,
+    [KC.LeftAlt] = true, [KC.RightAlt] = true,
+}
+
+-- liga o botão às funções por firesignal (mesma lógica do v2)
+local function bindKey(b, key)
+    if sticky[key] then
+        b.MouseButton1Click:Connect(function()
+            if held[key] then
+                API.Up(key)
+                b.BackgroundColor3 = KEY_IDLE
+            else
+                API.Down(key)
+                b.BackgroundColor3 = KEY_ACTIVE
+            end
+        end)
+    else
+        b.MouseButton1Down:Connect(function()
+            API.Down(key)
+            b.BackgroundColor3 = KEY_ACTIVE
+        end)
+        local function release()
+            API.Up(key)
+            b.BackgroundColor3 = KEY_IDLE
+        end
+        b.MouseButton1Up:Connect(release)
+        b.MouseLeave:Connect(release)
+    end
+end
+
+local function bindMouse(b, btn)
+    b.MouseButton1Down:Connect(function()
+        API.MouseDown(btn)
+        b.BackgroundColor3 = KEY_ACTIVE
+    end)
+    local function release()
+        API.MouseUp(btn)
+        b.BackgroundColor3 = KEY_IDLE
+    end
+    b.MouseButton1Up:Connect(release)
+    b.MouseLeave:Connect(release)
+end
+
+------------------------------------------------------------
+-- Painel Keyboard
+------------------------------------------------------------
+local keyboard, kbBg, kbTab = buildPanel("Keyboard", "Keyboard", 0.25, 545, 255)
+
+local KEYBOARD_ROWS = {
+        {y = 5, {"escape","esc",0,30}, {"f1","f1",35,30}, {"f2","f2",70,30}, {"f3","f3",105,30}, {"f4","f4",140,30}, {"f5","f5",175,30}, {"f6","f6",210,30}, {"f7","f7",245,30}, {"f8","f8",280,30}, {"f9","f9",315,30}, {"f10","f10",350,30}, {"f11","f11",385,30}, {"f12","f12",420,30}, {"lock","lock",455,70}},
+        {y = 40, {"`","`",0,30}, {"1","1",35,30}, {"2","2",70,30}, {"3","3",105,30}, {"4","4",140,30}, {"5","5",175,30}, {"6","6",210,30}, {"7","7",245,30}, {"8","8",280,30}, {"9","9",315,30}, {"0","0",350,30}, {"-","-",385,30}, {"=","=",420,30}, {"backspace","back",455,70}},
+        {y = 75, {"tab","tab",0,47}, {"q","q",52,30}, {"w","w",87,30}, {"e","e",122,30}, {"r","r",157,30}, {"t","t",192,30}, {"y","y",227,30}, {"u","u",262,30}, {"i","i",297,30}, {"o","o",332,30}, {"p","p",367,30}, {"[","[",402,30}, {"]","]",437,30}, {"\\","\\",472,53}},
+        {y = 110, {"caps","caps",0,57}, {"a","a",62,30}, {"s","s",97,30}, {"d","d",132,30}, {"f","f",167,30}, {"g","g",202,30}, {"h","h",237,30}, {"j","j",272,30}, {"k","k",307,30}, {"l","l",342,30}, {";",";",377,30}, {"'","'",412,30}, {"return","enter",447,78}},
+        {y = 145, {"leftshift","shift",0,75}, {"z","z",80,30}, {"x","x",115,30}, {"c","c",150,30}, {"v","v",185,30}, {"b","b",220,30}, {"n","n",255,30}, {"m","m",290,30}, {",",",",325,30}, {".",".",360,30}, {"rightshift","shift",430,95}},
+        {y = 180, {"leftctrl","ctrl",0,50}, {"leftwin","win",55,30}, {"leftalt","alt",90,37}, {"space","space",132,223}, {"rightalt","alt",360,40}, {"rightwin","win",405,30}, {"menu","menu",440,30}, {"rightctrl","ctrl",475,50}},
+}
+
+for r, rowData in ipairs(KEYBOARD_ROWS) do
+    local row = newRow(kbBg, "Row" .. (r - 1), rowData.y)
+    for _, k in ipairs(rowData) do
+        local b = newKey(row, k[1], k[2], k[3], k[4])
+        local kcName = KEYMAP[k[1]]
+        local key = kcName and KC[kcName]
+        if key then
+            bindKey(b, key)
+        end
+        -- "lock" não tem função (igual ao VirtualInput original)
+    end
+end
+
+------------------------------------------------------------
+-- Painel Mouse (left / middle / right do rbxm + scroll e setas do v2)
+------------------------------------------------------------
+local mouseFrame, msBg, msTab = buildPanel("Mouse", "Mouse", 0.75, 155, 255)
+
+local row1 = newRow(msBg, "Row1", 5)
+bindMouse(newKey(row1, "left", "", 0, 0, 60, 0), UIT.MouseButton1)
+bindMouse(newKey(row1, "middle", "", 0, 0, 60, 0.5), UIT.MouseButton3)
+bindMouse(newKey(row1, "right", "", 0, 0, 60, 1), UIT.MouseButton2)
+
+-- Posição/tamanho em escala, como no rbxm: left (0,0) w 0.4, middle (0.5,0) w 0.2, right (1,0) w 0.4
+for _, b in ipairs(row1:GetChildren()) do
+    if b.Name == "left" then
+        b.Position = UDim2.new(0, 0, 0, 0)
+        b.Size = UDim2.new(0.4, -2, 0, 60)
+    elseif b.Name == "middle" then
+        b.Position = UDim2.new(0.5, 0, 0, 0)
+        b.Size = UDim2.new(0.2, -2, 0, 60)
+    elseif b.Name == "right" then
+        b.Position = UDim2.new(1, 0, 0, 0)
+        b.Size = UDim2.new(0.4, -2, 0, 60)
+    end
+end
+
+-- scroll (InputChanged / WheelForward / WheelBackward)
+local rowScroll = newRow(msBg, "RowScroll", 70)
+local sUp = newKey(rowScroll, "scrollup", "Sc+", 0, 66)
+local sDown = newKey(rowScroll, "scrolldown", "Sc-", 69, 66)
+sUp.MouseButton1Click:Connect(function() API.Scroll(1) end)
+sDown.MouseButton1Click:Connect(function() API.Scroll(-1) end)
+
+-- setas
+local rowUp = newRow(msBg, "RowUp", 105)
+bindKey(newKey(rowUp, "up", "↑", 52, 30), KC.Up)
+local rowLR = newRow(msBg, "RowArrows", 140)
+bindKey(newKey(rowLR, "left", "←", 17, 30), KC.Left)
+bindKey(newKey(rowLR, "down", "↓", 52, 30), KC.Down)
+bindKey(newKey(rowLR, "right", "→", 87, 30), KC.Right)
+
+gui.Parent = parent
+
+function API.Show()
+    keyboard.Visible, mouseFrame.Visible = true, true
+    kbTab.Visible, msTab.Visible = false, false
+end
+
+function API.Hide()
+    keyboard.Visible, mouseFrame.Visible = false, false
+    kbTab.Visible, msTab.Visible = true, true
+end
+
+function API.Destroy()
+    for k in pairs(held) do API.Up(k) end
+    for b in pairs(heldMouse) do API.MouseUp(b) end
+    gui:Destroy()
+end
+
+getgenv().MobileKeyboard = API -- Down / Up / Tap / Scroll / MouseDown / MouseUp / Binds / Show / Hide / Destroy
+print("[MobileKeyboard v3] carregado")
